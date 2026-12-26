@@ -56,9 +56,10 @@ Main design choices:
 
 | Value | Lender | Borrower | Public |
 | --- | --- | --- | --- |
-| Floor, tranche, remaining money | Yes | Yes | No |
+| Floor, tranche | Yes | Yes | No |
+| Remaining money | Yes | Yes | Encrypted, but may be guessed, see "Wrapping is public" |
 | Pass or fail | Yes | Yes | No |
-| Borrower's balance at the check | Only after a fail | Yes | No |
+| Borrower's balance at the check | Only after a fail, but may be guessed | Yes | Encrypted, but may be guessed |
 | Addresses, check times, deadlines, freeze, close | Yes | Yes | Yes |
 
 The contract also holds permission on each checked balance so that it can compare it. It never passes that permission on.
@@ -71,6 +72,7 @@ One page walks through a pass and then a fail, with the lender, the borrower and
 
 - **It proves one wallet held enough at one moment. It does not prove solvency.** Debts, other wallets and off-chain liabilities are invisible to it.
 - **Window dressing works.** A borrower can borrow cash, pass the check and return it, even inside one transaction. Lender-timed checks with short windows make this harder, not impossible.
+- **Wrapping is public.** Turning public USDC into the confidential token shows the amount. A lender who wraps exactly the loan total just before proposing, as the demo does, lets observers guess it. In the same way, a borrower who wraps money shortly before a check reveals part of their balance to everyone, including the lender. Wrapping other amounts at other times avoids this.
 - **Loan money counts as cash.** Tranches already released raise the balance used in the next check.
 - **Checks leak a little.** Each pass tells the lender "at least the floor" at that time. Frequent checks tell them more.
 - **The public can guess from behaviour.** Pass and fail emit the same events, but what the parties do next can be a hint, such as the borrower giving up the facility.

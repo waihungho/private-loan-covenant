@@ -295,6 +295,7 @@ export function App() {
                 <li>It shows one wallet held enough at one moment, not that the company is solvent.</li>
                 <li>A borrower could borrow cash just before a check. Surprise checks make that harder, not impossible.</li>
                 <li>Debts and other accounts are invisible to it.</li>
+                <li>Turning public USDC into the confidential token is visible, amount included. After that, amounts are encrypted.</li>
                 <li>The code is unaudited and for testnet only.</li>
               </ul>
             </section>

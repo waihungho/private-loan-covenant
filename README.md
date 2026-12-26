@@ -49,10 +49,13 @@ The page says at the top which mode it is in.
 
 | Value | Lender | Borrower | Public |
 | --- | --- | --- | --- |
-| Floor, tranche, undrawn money | Yes | Yes | No |
+| Floor, tranche | Yes | Yes | No |
+| Undrawn money | Yes | Yes | Encrypted, but may be guessed* |
 | Pass or fail | Yes | Yes | No |
-| Borrower's balance at the check | Only after a fail | Yes | No |
+| Borrower's balance at the check | Only after a fail* | Yes | Encrypted, but may be guessed* |
 | Addresses, check times, deadlines, status | Yes | Yes | Yes |
+
+\* Turning public USDC into the confidential token is public, amount included. Amounts are encrypted only after that step. The demo does this right before each loan, so anyone, including the lender, can see the loan total and the borrower's top-up going in, and could guess from them.
 
 A pass and a fail emit the same events and the same number of token transfers. [The spec](docs/specs/2026-12-26-covenant-checks.md) has the full rules and limitations.
 
