@@ -20,6 +20,9 @@ function explain(e: unknown): string {
     text += ` ${x.shortMessage ?? x.message ?? ''}`;
   }
   if (/not authorized/i.test(text)) return 'Refused: this account has no permission to decrypt that value.';
+  if (/same as current address|use the current user address|not been authorized/i.test(text)) {
+    return 'Your wallet is on a different account from the one that started this step. Switch back to it in your wallet, then try again.';
+  }
   if (/user rejected|denied/i.test(text)) return 'You cancelled the request in your wallet. Nothing was changed.';
   if (/BalanceAccessNotGranted/.test(text)) return 'The balance changed after access was granted. Try again to grant access to the new balance.';
   if (/insufficient funds/i.test(text)) return 'This wallet has no test BNB for gas. Get some from a BSC testnet faucet, then try again.';
@@ -81,6 +84,7 @@ function Cell({ viewer, name, field, value, passed, label }: {
 export function App() {
   const [who, setWho] = useState<{ lender?: Address; borrower?: Address; outsider?: Address }>({});
   const [wallet, setWallet] = useState<Address>();
+  const [wallets, setWallets] = useState<chain.BrowserWallet[]>([]);
   const [loan, setLoan] = useState<Loan>();
   const [values, setValues] = useState<Values>({});
   const [sent, setSent] = useState<Sent[]>([]);
@@ -143,7 +147,7 @@ export function App() {
         setReady(true);
       }
     })();
-    return chain.onWalletChange(setWallet);
+    return mode === 'local' ? undefined : chain.watchWallets(setWallets);
   }, [refresh]);
 
   const lender = loan?.lender ?? who.lender;
@@ -186,6 +190,7 @@ export function App() {
   };
 
   const isOutsider = mode === 'local' || (!!wallet && !!loan && !isAddressEqual(wallet, loan.lender) && !isAddressEqual(wallet, loan.borrower));
+  const walletRole = !loan || !wallet ? 'connected' : isAddressEqual(wallet, loan.lender) ? `the lender of loan ${loan.id}` : isAddressEqual(wallet, loan.borrower) ? `the borrower of loan ${loan.id}` : `not part of loan ${loan.id}`;
   const deadlineMissed = loan?.status === Status.CheckOpen && loan.now > loan.deadline;
   const viewers: { id: Viewer; title: string; address?: Address }[] = [
     { id: 'lender', title: 'Lender', address: lender },
@@ -220,6 +225,7 @@ export function App() {
 
           <section className="now" aria-live="polite">
             {NowPanel()}
+            {ready && wallet && <p className="account note">Your wallet is on <code>{short(wallet)}</code>, {walletRole}.</p>}
             {busy && <p className="busy" role="status"><span className="spinner" aria-hidden="true" />{busy}</p>}
             {error && <p className="error" role="alert">{error}</p>}
           </section>
@@ -268,7 +274,7 @@ export function App() {
               <h2>Try to peek</h2>
               <p>Ask {mode === 'local' ? 'the mocked decryption service' : 'Zama’s decryption service'} for the cash floor, using an account that is not part of the loan.</p>
               <button className="secondary" onClick={() => void tryAsOutsider()} disabled={!loan || !isOutsider || !!busy}>Decrypt as an outsider</button>
-              {mode === 'testnet' && !isOutsider && <p className="note">Connect a wallet that is neither the lender nor the borrower to try this.</p>}
+              {mode === 'testnet' && !isOutsider && <p className="note">{wallet ? 'Switch your wallet to an account' : 'Connect an account'} that is neither the lender nor the borrower to try this.</p>}
               {probe && <p className="probe" role="status">{probe}</p>}
             </section>
 
@@ -312,7 +318,7 @@ export function App() {
       return (
         <>
           <h2>{loan ? `You are viewing loan ${loan.id} as the public` : 'Connect a wallet to start'}</h2>
-          <p>To act, use a browser wallet with two test accounts, one as lender and one as borrower. Each needs a little test BNB for gas.</p>
+          <p>To act, use a browser wallet with two test accounts, one as lender and one as borrower. Connect either one now. When a step needs the other, switch accounts in your wallet and this page follows. Each needs a little test BNB for gas.</p>
           {connectControl()}
         </>
       );
@@ -321,7 +327,17 @@ export function App() {
   }
 
   function connectControl() {
-    return <div className="actions"><button disabled={!!busy} onClick={() => run(async () => setWallet(await chain.connectWallet()))}>Connect wallet</button></div>;
+    // With several wallets installed the visitor picks one, so another cannot answer in its place.
+    const choices = wallets.length > 1 ? wallets : [wallets[0]];
+    return (
+      <div className="actions">
+        {choices.map((w) => (
+          <button key={w?.id ?? 'only'} disabled={!!busy} onClick={() => run(() => chain.connectWallet(w, setWallet))}>
+            {choices.length > 1 ? `Connect ${w!.name}` : 'Connect wallet'}
+          </button>
+        ))}
+      </div>
+    );
   }
 
   function proposeControls(label: string) {

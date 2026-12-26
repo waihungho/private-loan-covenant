@@ -60,7 +60,7 @@ input { font-size: 1rem; width: min(46ch, 80vw); padding: 10px; border: 1.5px so
 input::placeholder { color: #5d7066; }
 
 .busy { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.now > .busy, .now > .error { margin-top: 14px; }
+.now > .busy, .now > .error, .now > .account { margin-top: 14px; }
 .spinner { width: 15px; height: 15px; border: 2.5px solid var(--rule); border-top-color: var(--action); border-radius: 50%; animation: spin 0.8s linear infinite; }
 .error { color: var(--fail); font-weight: 600; }
 

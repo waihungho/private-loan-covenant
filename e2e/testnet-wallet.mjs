@@ -43,14 +43,17 @@ let page;
 const shot = (name) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 
 try {
-  page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); // A fresh, empty profile.
-  page.setDefaultTimeout(20_000);
   const pageErrors = [];
-  page.on('pageerror', (e) => pageErrors.push(e.message));
+  const openPage = async () => {
+    page = await browser.newPage({ viewport: { width: 1280, height: 900 } }); // A fresh, empty profile.
+    page.setDefaultTimeout(20_000);
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+  };
+  await openPage();
 
   const button = (name) => page.getByRole('button', { name, exact: true });
   const heading = (name) => page.locator('.now h2', { hasText: name });
-  const alert = page.locator('.now [role=alert]');
+  const alert = () => page.locator('.now [role=alert]');
   const says = async (locator, text, timeout) => {
     await locator.filter({ hasText: text }).waitFor({ timeout });
   };
@@ -70,23 +73,24 @@ try {
     await button(name).click();
     await page.waitForTimeout(100);
     await idle();
-    if (await alert.count()) throw new Error(`"${name}" showed: ${await alert.innerText()}`);
+    if (await alert().count()) throw new Error(`"${name}" showed: ${await alert().innerText()}`);
     pass(`${name} (${wallet.prompts.length - promptsBefore} wallet prompts)`);
   };
 
   // ------------------------------------------------------------- connecting
   await page.goto(url);
   await button('Connect wallet').click();
-  await says(alert, 'No browser wallet found');
+  await says(alert(), 'No browser wallet found');
   pass('without a wallet the page explains what is missing');
 
-  const wallet = new TestWallet({ accounts, rpcUrl: RPC_URL, publicClient, allowedTo: [covenant, CUSDC, USDC, ACL] });
+  const walletOptions = { accounts, rpcUrl: RPC_URL, publicClient, allowedTo: [covenant, CUSDC, USDC, ACL] };
+  let wallet = new TestWallet(walletOptions);
   await wallet.attach(page);
   await page.goto(url);
 
   wallet.rejectNext = 'eth_requestAccounts';
   await button('Connect wallet').click();
-  await says(alert, 'You cancelled the request');
+  await says(alert(), 'You cancelled the request');
   pass('declining to connect is explained');
 
   wallet.knowsBscTestnet = true;
@@ -95,7 +99,7 @@ try {
   await idle();
   const afterDecline = wallet.prompts.at(-1);
   assert.equal(afterDecline, 'wallet_switchEthereumChain', 'declining the switch must not trigger another prompt');
-  await says(alert, 'You cancelled the request');
+  await says(alert(), 'You cancelled the request');
   assert.equal(await button('Start a new loan').count(), 0, 'a wallet on the wrong network must not count as connected');
   pass('declining the network switch is explained and asks nothing else');
 
@@ -122,6 +126,51 @@ try {
   await expectCell('Cash floor', 'Lender', '1,000');
   await expectHidden('Borrower’s cash now', 'Lender');
   pass('unlocking on the wrong network first switches the wallet back');
+  assert.deepEqual(wallet.problems, [], 'the page asked for something a real wallet would refuse');
+  const earlier = wallet;
+  await page.close();
+
+  // --------------------------------------------- Rabby with MetaMask beside it
+  await openPage();
+  wallet = new TestWallet({ ...walletOptions, rabby: true });
+  await wallet.attach(page);
+  await page.goto(url);
+  await button('Connect MetaMask').waitFor();
+  await button('Connect Rabby Wallet').waitFor();
+  assert.equal(await button('Connect wallet').count(), 0);
+  wallet.rejectNext = 'wallet_addEthereumChain';
+  await button('Connect Rabby Wallet').click();
+  await says(alert(), 'You cancelled the request');
+  assert.equal(await button('Start a new loan').count(), 0, 'declining the new network must not count as connected');
+  await press('Connect Rabby Wallet');
+  assert.deepEqual(wallet.prompts, ['eth_requestAccounts', 'wallet_addEthereumChain', 'wallet_addEthereumChain']);
+  assert.equal(wallet.chainId, 97);
+  await says(page.locator('.now .account'), 'the lender of loan');
+  pass('with two wallets installed, only the chosen one is used');
+
+  await press('Unlock my view');
+  await expectCell('Cash floor', 'Lender', '1,000');
+  await wallet.use('borrower');
+  await says(page.locator('.now .account'), 'the borrower of loan');
+  await press('Unlock my view');
+  await expectCell('Cash floor', 'Borrower', '1,000');
+  await expectHidden('Borrower’s cash now', 'Lender');
+  await wallet.use('outsider');
+  await says(page.locator('.now .account'), 'not part of loan');
+  await press('Decrypt as an outsider');
+  await says(page.locator('.probe'), 'Refused: this account has no permission', 60_000);
+  pass('one account at a time: each switch is followed without connecting again');
+
+  // Rabby refuses a request for any account but the selected one. Here the page has not heard of the switch yet.
+  wallet.active = accounts.lender;
+  const typed = page.getByLabel('Borrower’s address');
+  await typed.fill(accounts.borrower.address);
+  await button('Start a new loan').click();
+  await says(alert(), 'Your wallet is on a different account', 60_000);
+  assert.deepEqual(wallet.problems.splice(0), ['from should be same as current address']);
+  pass('a switch in the middle of a step is explained and sends nothing');
+  await wallet.use('lender');
+  await wallet.setChain(1);
 
   if (flow) {
     const sent = [];
@@ -140,7 +189,7 @@ try {
     const oldUrl = page.url();
     wallet.rejectNext = 'eth_sendTransaction';
     await button('Start a new loan').click();
-    await says(alert, 'You cancelled the request', 60_000);
+    await says(alert(), 'You cancelled the request', 60_000);
     assert.equal(page.url(), oldUrl);
     pass('declining a transaction is explained and changes nothing');
 
@@ -168,9 +217,9 @@ try {
 
     // ------------------------------------------------------------- pass
     await page.reload();
-    await button('Connect wallet').waitFor();
+    await button('Connect Rabby Wallet').waitFor();
     assert.equal(new URL(page.url()).searchParams.get('loan'), loan);
-    await press('Connect wallet');
+    await press('Connect Rabby Wallet');
     pass('a reload keeps the loan, and connecting again needs no approval');
     await press('Request and answer a check');
     await heading('The first check is done').waitFor();
@@ -221,7 +270,7 @@ try {
 
   assert.deepEqual(wallet.problems, [], 'the page asked for something a real wallet would refuse');
   assert.deepEqual(pageErrors, []);
-  const count = (m) => wallet.prompts.filter((p) => p === m).length;
+  const count = (m) => [...earlier.prompts, ...wallet.prompts].filter((p) => p === m).length;
   console.log(`\nAll passed. Prompts: ${count('eth_sendTransaction')} transactions, ${count('eth_signTypedData_v4')} signatures.`);
 } catch (e) {
   console.error(`\nFAILED: ${e.message}`);

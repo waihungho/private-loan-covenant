@@ -68,7 +68,7 @@ These commands refuse any chain other than 97.
 3. `npm run run:testnet` deploys a new contract, runs a pass and a fail, and replaces the address in `deployments/97.json`. Skip steps 1 to 3 to use the contract already deployed.
 4. `npm run web:build` builds the page into `web/dist`. It reads that address and works on any static host, at the root or in a subfolder. The live demo is this output, on the `gh-pages` branch.
 
-Without a wallet, the page shows the latest testnet loan as the public sees it. To act on testnet you need a browser wallet with two accounts, both holding a little test BNB. The borrower can mint free test money with the top-up button. Encrypting the loan terms took about 15 seconds in our test.
+Without a wallet, the page shows the latest testnet loan as the public sees it. To act on testnet you need a browser wallet with two accounts, both holding a little test BNB. Connect one, then switch accounts in the wallet when a step needs the other. If several wallets are installed, the page asks which to use. **No real wallet extension has been tried yet.** So far the page has only run with automated test wallets, one of them written to behave like Rabby according to its public source code. The borrower can mint free test money with the top-up button. Encrypting the loan terms took about 15 seconds in our test.
 
 `npm run simulate:live` runs the contract flow against the live chain 97 contracts without broadcasting. It needs no gas.
 
@@ -101,10 +101,10 @@ Two browser tests drive the page. Both need a Playwright Chromium (`npx playwrig
 | Command | What it does |
 | --- | --- |
 | `npm run e2e:local` | Clicks through two loans on the local demo. Start `npm run demo` first |
-| `npm run e2e:wallet` | Checks connecting, wrong networks, declined requests, unlocking and refusal on BSC testnet. Sends nothing |
+| `npm run e2e:wallet` | Checks connecting, choosing between two wallets, switching accounts, wrong networks, declined requests, unlocking and refusal on BSC testnet. Sends nothing |
 | `npm run e2e:wallet -- --flow` | Also runs a real testnet loan. Uses about 0.0005 tBNB |
 
-The wallet tests use the keys in `.env`. Signing happens in the test process, never in the page, and the test stops if any wallet test code is found in the production build.
+The wallet tests imitate wallets like MetaMask and Rabby; they do not run the real extensions. They use the keys in `.env`. Signing happens in the test process, never in the page, and the test stops if any wallet test code is found in the production build.
 
 ## Layout
 

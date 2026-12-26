@@ -75,10 +75,29 @@ export async function localAccounts() {
   return { lender: getAddress(lender!), borrower: getAddress(borrower!), outsider: getAddress(outsider!) };
 }
 
+/** `provider` is one wallet extension's own connection, so the page never talks to a different one by accident. */
+export type BrowserWallet = { id: string; name: string; provider: EIP1193Provider };
+/** The wallet the visitor connected. Every request goes to this one. */
+let provider: EIP1193Provider | undefined;
+let stopFollowing = () => {};
+
+/** Lists the installed wallets that announce themselves (EIP-6963). Several can compete for `window.ethereum`. */
+export function watchWallets(handler: (wallets: BrowserWallet[]) => void) {
+  const found = new Map<string, BrowserWallet>();
+  const listener = (event: Event) => {
+    const { info, provider: announced } = (event as CustomEvent<{ info: { uuid: string; name: string }; provider: EIP1193Provider }>).detail;
+    found.set(info.uuid, { id: info.uuid, name: info.name, provider: announced });
+    handler([...found.values()]);
+  };
+  window.addEventListener('eip6963:announceProvider', listener);
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  return () => window.removeEventListener('eip6963:announceProvider', listener);
+}
+
 /** Wallets can change network at any time, so this runs before every signature and transaction. */
 async function ensureTestnet() {
   if (mode === 'local') return;
-  const wallet = createWalletClient({ chain: bscTestnet, transport: custom(window.ethereum!) });
+  const wallet = createWalletClient({ chain: bscTestnet, transport: custom(provider!) });
   if ((await wallet.getChainId()) === bscTestnet.id) return;
   await wallet.switchChain({ id: bscTestnet.id }).catch((e) => {
     // A refusal is an answer. Anything else usually means the wallet does not know the network yet.
@@ -88,21 +107,25 @@ async function ensureTestnet() {
   if ((await wallet.getChainId()) !== bscTestnet.id) throw new Error('Switch your wallet to BSC testnet, then try again.');
 }
 
-export async function connectWallet(): Promise<Address> {
-  if (!window.ethereum) throw new Error('No browser wallet found. Install one, such as MetaMask, then reload.');
-  const [address] = await createWalletClient({ chain: bscTestnet, transport: custom(window.ethereum) }).requestAddresses();
+/** Connects one account, then reports every later account change in that wallet to `onChange`. */
+export async function connectWallet(choice: BrowserWallet | undefined, onChange: (address: Address | undefined) => void) {
+  const next = choice?.provider ?? window.ethereum;
+  if (!next) throw new Error('No browser wallet found. Install one, such as MetaMask or Rabby, then reload.');
+  stopFollowing();
+  if (next !== provider) sdks.clear(); // They sign through the previous wallet.
+  provider = next;
+  const wallet = createWalletClient({ chain: bscTestnet, transport: custom(next) });
+  await wallet.requestAddresses();
   await ensureTestnet();
-  return getAddress(address!);
-}
-
-export function onWalletChange(handler: (address: Address | undefined) => void) {
-  const listener = (accounts: readonly Address[]) => handler(accounts[0] && getAddress(accounts[0]));
-  window.ethereum?.on('accountsChanged', listener);
-  return () => window.ethereum?.removeListener('accountsChanged', listener);
+  const listener = (accounts: readonly Address[]) => onChange(accounts[0] && getAddress(accounts[0]));
+  next.on('accountsChanged', listener);
+  stopFollowing = () => next.removeListener('accountsChanged', listener);
+  // Read it again: the account may have changed while the network was being set up.
+  listener(await wallet.getAddresses());
 }
 
 const walletFor = (account: Address): WalletClient =>
-  createWalletClient({ account, chain: viemChain, transport: mode === 'local' ? http(RPC_URL) : custom(window.ethereum!) });
+  createWalletClient({ account, chain: viemChain, transport: mode === 'local' ? http(RPC_URL) : custom(provider!) });
 
 const sdks = new Map<Address, ZamaSDK>();
 function sdkFor(account: Address) {
