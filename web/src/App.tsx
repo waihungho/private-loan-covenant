@@ -93,6 +93,7 @@ export function App() {
   const [probe, setProbe] = useState('');
   const [spent, setSpent] = useState(false);
   const [borrowerInput, setBorrowerInput] = useState('');
+  const [starting, setStarting] = useState(false); // The new-loan form is open over the current loan.
   const [ready, setReady] = useState(false);
   const working = useRef(false);
 
@@ -162,12 +163,16 @@ export function App() {
   /** On testnet each step must come from the right wallet account. Locally the page acts for everyone. */
   const acting = (role: chain.Party) => mode === 'local' || (!!wallet && !!loan && isAddressEqual(wallet, loan[role]));
 
+  /** No balance handle means the account has never held the token. A handle says nothing about how much it holds. */
+  const neverFunded = mode === 'testnet' && !!loan && !loan.fields.cash;
+
   const newLoan = () =>
     run(async (p) => {
       const from = mode === 'local' ? who.lender! : wallet!;
       const to = mode === 'local' ? who.borrower! : (borrowerInput as Address);
       if (mode === 'local') await chain.topUp(to, p);
       await refresh(await chain.propose(from, to, p));
+      setStarting(false);
       setProbe('');
     });
   const act = (fn: (l: Loan, p: chain.Progress) => Promise<unknown>) => () =>
@@ -226,6 +231,9 @@ export function App() {
           <section className="now" aria-live="polite">
             {NowPanel()}
             {ready && wallet && <p className="account note">Your wallet is on <code>{short(wallet)}</code>, {walletRole}.</p>}
+            {ready && loan && step < 5 && !starting && (mode === 'local' || wallet) && (
+              <button className="secondary small other" disabled={!!busy} onClick={() => setStarting(true)}>Start another loan</button>
+            )}
             {busy && <p className="busy" role="status"><span className="spinner" aria-hidden="true" />{busy}</p>}
             {error && <p className="error" role="alert">{error}</p>}
           </section>
@@ -323,6 +331,16 @@ export function App() {
         </>
       );
     }
+    if (starting && loan) {
+      return (
+        <>
+          <h2>Start another loan</h2>
+          <p>Loan {loan.id.toString()} stays as it is, and its undrawn money stays in it.{wallet && <> The account your wallet is on now, {short(wallet)}, becomes the lender.</>}</p>
+          {proposeControls('Start a new loan')}
+          <button className="secondary small other" disabled={!!busy} onClick={() => setStarting(false)}>Back to loan {loan.id.toString()}</button>
+        </>
+      );
+    }
     return StepPanel();
   }
 
@@ -353,13 +371,27 @@ export function App() {
     );
   }
 
-  function roleAction(role: chain.Party, label: string, fn: Parameters<typeof act>[0], extra?: React.ReactNode) {
+  function roleAction(role: chain.Party, label: string, fn: Parameters<typeof act>[0]) {
     const ok = acting(role);
     return (
       <div className="actions">
         <button disabled={!!busy || !ok} onClick={act(fn)}>{label}</button>
-        {ok && extra}
         {!ok && <span className="note">Switch your wallet to the {role}, {short(loan![role])}.</span>}
+      </div>
+    );
+  }
+
+  /** A borrower step that needs cash. On testnet the borrower can top up here, and must if they never held the token. */
+  function cashAction(label: string, fn: Parameters<typeof act>[0]) {
+    if (mode === 'local' || !acting('borrower')) return roleAction('borrower', label, fn);
+    const topUp = (
+      <button key="top-up" className={neverFunded ? undefined : 'secondary'} disabled={!!busy} onClick={act((l, p) => chain.topUp(l.borrower, p))}>Top up to 1,500 test cUSDC</button>
+    );
+    const next = <button key="next" className={neverFunded ? 'secondary' : undefined} disabled={!!busy || neverFunded} onClick={act(fn)}>{label}</button>;
+    return (
+      <div className="actions">
+        {neverFunded ? [topUp, next] : [next, topUp]}
+        {neverFunded && <span className="note">Top up first. This account has never held test cUSDC, so a check would fail.</span>}
       </div>
     );
   }
@@ -373,9 +405,7 @@ export function App() {
         <>
           <h2>The borrower reads the terms and accepts</h2>
           <p>After this the terms are fixed. The lender cannot take the undrawn 300 back unless a check fails, a deadline is missed or the loan ends.{mode === 'testnet' && ' Top up first: the borrower needs at least 1,000 to pass the first check.'}</p>
-          {roleAction('borrower', 'Accept the loan', chain.accept, mode === 'testnet' && (
-            <button className="secondary" disabled={!!busy} onClick={act((l, p) => chain.topUp(l.borrower, p))}>Top up to 1,500 test cUSDC</button>
-          ))}
+          {cashAction('Accept the loan', chain.accept)}
         </>
       );
     }
@@ -384,7 +414,7 @@ export function App() {
       return <><h2>The lender asked. The borrower must answer</h2><p>The borrower lets the contract compare their balance. The lender does not get access to it. The deadline is {when(loan!.deadline)}.</p>{roleAction('borrower', 'Answer the check', chain.answerCheck)}</>;
     }
     if (step === 2) {
-      return <><h2>The borrower asks for the first tranche</h2><p>Either side can request a check. The borrower may do it once a day, so a lender cannot hold money back by never asking. Their cash stays in their own wallet.</p>{roleAction('borrower', 'Request and answer a check', chain.borrowerCheck)}</>;
+      return <><h2>The borrower asks for the first tranche</h2><p>Either side can request a check. The borrower may do it once a day, so a lender cannot hold money back by never asking. Their cash stays in their own wallet.{mode === 'testnet' && ' They need at least 1,000 to pass. A failed check closes the loan, so top up first if unsure.'}</p>{cashAction('Request and answer a check', chain.borrowerCheck)}</>;
     }
     if (step === 3) {
       return (

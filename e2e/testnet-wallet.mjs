@@ -1,6 +1,6 @@
 // Drives the production testnet build in an isolated browser with the test wallet. Chain 97 only.
 //   npm run e2e:wallet            connection and network checks, sends nothing
-//   npm run e2e:wallet -- --flow  also runs one real loan (about 0.001 tBNB)
+//   npm run e2e:wallet -- --flow  also runs two real loans (about 0.001 tBNB)
 import assert from 'node:assert/strict';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ import { formatEther, parseEther } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { preview } from 'vite';
 
-import { account, ACL, assertTestnet, CUSDC, publicClient, RPC_URL, USDC } from '../scripts/lib.mjs';
+import { account, ACL, artifact, assertTestnet, CUSDC, publicClient, RPC_URL, USDC, wallet as signer } from '../scripts/lib.mjs';
 import { TestWallet } from './test-wallet.mjs';
 
 const flow = process.argv.includes('--flow');
@@ -25,9 +25,17 @@ const accounts = {
   borrower: account('BORROWER_PRIVATE_KEY'),
   outsider: privateKeyToAccount(generatePrivateKey()), // Only signs a decryption request, so it needs no gas.
 };
-const balances = () => Promise.all([accounts.lender, accounts.borrower].map((a) => publicClient.getBalance({ address: a.address })));
+const payers = [accounts.lender, accounts.borrower];
+const balances = () => Promise.all(payers.map((a) => publicClient.getBalance({ address: a.address })));
 const before = await balances();
-if (flow) before.forEach((b, i) => assert(b > parseEther('0.001'), `${['Lender', 'Borrower'][i]} has only ${formatEther(b)} tBNB, needs 0.001`));
+// The flow needs borrowers who never held the token, so it makes two and lends them gas. They return what is left.
+const GAS = parseEther('0.0006');
+const fresh = flow ? [1, 2].map(() => privateKeyToAccount(generatePrivateKey())) : [];
+if (flow) assert(before[0] > parseEther('0.002'), `Lender has only ${formatEther(before[0])} tBNB, needs 0.002`);
+const settle = async (hash) => {
+  const receipt = await publicClient.waitForTransactionReceipt({ hash, confirmations: 3 });
+  assert.equal(receipt.status, 'success');
+};
 
 for (const file of readdirSync(`${root}web/dist`, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())) {
   const text = readFileSync(`${file.parentPath}/${file.name}`, 'latin1');
@@ -36,7 +44,8 @@ for (const file of readdirSync(`${root}web/dist`, { recursive: true, withFileTyp
 
 const server = await preview({ configFile: `${root}web/vite.config.ts`, preview: { host: '127.0.0.1', port: 5174, strictPort: true } });
 const browser = await chromium.launch({ executablePath: process.env.E2E_BROWSER });
-const url = 'http://127.0.0.1:5174/';
+// Loan 5 belongs to these accounts. The newest loan may be anyone's.
+const url = 'http://127.0.0.1:5174/?loan=5';
 const start = Date.now();
 const pass = (text) => console.log(`${String(Math.round((Date.now() - start) / 1000)).padStart(4)}s  ok  ${text}`);
 let page;
@@ -181,8 +190,46 @@ try {
       }
     };
 
-    // --------------------------------------------------- propose and accept
+    // ------------------------------- a loan accepted without cash can recover
+    for (const a of fresh) await settle(await signer(accounts.lender).sendTransaction({ to: a.address, value: GAS }));
     const input = page.getByLabel('Borrower’s address');
+    const topUp = 'Top up to 1,500 test cUSDC';
+    const reason = page.locator('.now .actions .note', { hasText: 'Top up first. This account has never held test cUSDC' });
+    const topUpIsMain = async () => !(await button(topUp).getAttribute('class'))?.includes('secondary');
+    accounts.borrower = fresh[0];
+    await input.fill(fresh[0].address);
+    await press('Start a new loan');
+    await heading('The borrower reads the terms and accepts').waitFor();
+    const stuck = new URL(page.url()).searchParams.get('loan');
+    await wallet.use('borrower');
+    await reason.waitFor();
+    assert(await button('Accept the loan').isDisabled(), 'accept is blocked before the first top-up');
+    assert(await topUpIsMain());
+    await shot('unfunded-accept');
+    // The page no longer allows this, so accept directly, as a visitor could before.
+    await settle(await signer(fresh[0]).writeContract({ address: covenant, abi: artifact('CovenantFacility').abi, functionName: 'accept', args: [BigInt(stuck)] }));
+    await page.reload();
+    await press('Connect Rabby Wallet');
+    await heading('The borrower asks for the first tranche').waitFor();
+    await reason.waitFor();
+    assert(await button('Request and answer a check').isDisabled(), 'a check is blocked before the first top-up');
+    assert(await topUpIsMain());
+    await shot('unfunded-active');
+    await press(topUp);
+    await reason.waitFor({ state: 'detached' });
+    assert(await button('Request and answer a check').isEnabled(), 'the top-up unblocks the check');
+    assert(!(await topUpIsMain()), 'the check is the main action again');
+    await press('Request and answer a check');
+    await press('Unlock my view');
+    await expectCell('Last check', 'Borrower', 'Passed');
+    pass(`loan ${stuck}, accepted without cash, recovered and passed its check`);
+
+    // -------------------------- propose from the active loan, then accept
+    await wallet.use('lender');
+    await button('Start another loan').click();
+    await says(page.locator('.now'), `Loan ${stuck} stays as it is`);
+    await shot('another-loan');
+    accounts.borrower = fresh[1];
     await input.fill(accounts.lender.address);
     assert(await button('Start a new loan').isDisabled(), 'the lender cannot be the borrower');
     await input.fill(accounts.borrower.address);
@@ -204,11 +251,16 @@ try {
     await shot('proposed');
 
     await wallet.use('borrower');
+    await reason.waitFor();
+    assert(await button('Accept the loan').isDisabled(), 'accept is blocked before the first top-up');
     await press('Unlock my view');
     await expectCell('Cash floor', 'Borrower', '1,000');
     await expectCell('Next tranche', 'Borrower', '100');
     await expectCell('Undrawn loan money', 'Borrower', '300');
-    await press('Top up to 1,500 test cUSDC');
+    await press(topUp);
+    await reason.waitFor({ state: 'detached' });
+    assert(!(await topUpIsMain()));
+    pass('accepting is blocked until the first top-up finishes');
     await press('Unlock my view');
     await expectCell('Borrower’s cash now', 'Borrower', '1,500');
     await press('Accept the loan');
@@ -280,6 +332,15 @@ try {
 } finally {
   await browser.close();
   await server.close();
+  for (const a of fresh) {
+    try {
+      const [balance, gasPrice] = await Promise.all([publicClient.getBalance({ address: a.address }), publicClient.getGasPrice()]);
+      const value = balance - 21_000n * gasPrice;
+      if (value > 0n) await settle(await signer(a).sendTransaction({ to: accounts.lender.address, value, gas: 21_000n, gasPrice }));
+    } catch (e) {
+      console.error(`Could not return the gas left in ${a.address}: ${e.shortMessage ?? e.message}`);
+    }
+  }
   const after = await balances();
   console.log(`tBNB left: lender ${formatEther(after[0])}, borrower ${formatEther(after[1])}. Used: ${formatEther(before[0] + before[1] - after[0] - after[1])}`);
 }

@@ -100,9 +100,9 @@ Two browser tests drive the page. Both need a Playwright Chromium (`npx playwrig
 
 | Command | What it does |
 | --- | --- |
-| `npm run e2e:local` | Clicks through two loans on the local demo. Start `npm run demo` first |
+| `npm run e2e:local` | Clicks through the local demo: a new loan started from a running one, then two full loans. Start `npm run demo` first |
 | `npm run e2e:wallet` | Checks connecting, choosing between two wallets, switching accounts, wrong networks, declined requests, unlocking and refusal on BSC testnet. Sends nothing |
-| `npm run e2e:wallet -- --flow` | Also runs a real testnet loan. Uses about 0.0005 tBNB |
+| `npm run e2e:wallet -- --flow` | Also runs two real testnet loans, one of them accepted before the borrower had any cash. Uses about 0.001 tBNB |
 
 The wallet tests imitate wallets like MetaMask and Rabby; they do not run the real extensions. They use the keys in `.env`. Signing happens in the test process, never in the page, and the test stops if any wallet test code is found in the production build.
 
