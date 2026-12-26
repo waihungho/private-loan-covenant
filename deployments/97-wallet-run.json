@@ -1,0 +1,61 @@
+{
+  "loan": 3,
+  "transactions": [
+    {
+      "step": "Lender: mint test USDC",
+      "tx": "https://testnet.bscscan.com/tx/0x0e63f0745e222f7366436add1c86da71e24bebd177845411995ae9b66f0e3a38"
+    },
+    {
+      "step": "Lender: approve the wrapper",
+      "tx": "https://testnet.bscscan.com/tx/0xad272d7c5f85509ff92756aa5c8f7486cce23e5d60d6b392d03702243ecb0bdf"
+    },
+    {
+      "step": "Lender: wrap into confidential cUSDC",
+      "tx": "https://testnet.bscscan.com/tx/0x94d34729f34758113361f034dbd383a7efdc8473b6ec804c7c433e7879645aa8"
+    },
+    {
+      "step": "Lender: propose the loan and fund it",
+      "tx": "https://testnet.bscscan.com/tx/0x9a74cff688729d04423e40f8f424d77d0e1e2dcb3628a6d8b69bfc4a999a407a"
+    },
+    {
+      "step": "Borrower: mint test USDC",
+      "tx": "https://testnet.bscscan.com/tx/0x71a247ec4d3c34c20df88b6f2650463c632de3237384b59744be27a29a3e2142"
+    },
+    {
+      "step": "Borrower: approve the wrapper",
+      "tx": "https://testnet.bscscan.com/tx/0x003e2660d84bc578fcc5c01c32dc93c23e28c8a4a57fe12bf50b42ff9cdef687"
+    },
+    {
+      "step": "Borrower: wrap into confidential cUSDC",
+      "tx": "https://testnet.bscscan.com/tx/0xb5b6428aaeb78251faab16fa6e453ceb26a52380c28a6252b86b45717b6859b4"
+    },
+    {
+      "step": "Borrower: accept the loan",
+      "tx": "https://testnet.bscscan.com/tx/0xc79a35bcaa624c22b7f5c206554f69e59498ff8fa9bb46c409a66d0bdb810835"
+    },
+    {
+      "step": "Borrower: let the contract compare my balance",
+      "tx": "https://testnet.bscscan.com/tx/0x4af07755409f7035b01e1e9c82c7cb7bf710bba1e897ae15d5ffe60bdf7c3b90"
+    },
+    {
+      "step": "Borrower: request and answer a check",
+      "tx": "https://testnet.bscscan.com/tx/0x82433effe000349c692f3fb31c88f6c46f707f2d8221d88f02d60de5a0c30701"
+    },
+    {
+      "step": "Borrower: pay a supplier",
+      "tx": "https://testnet.bscscan.com/tx/0x5fb990a85fb505343fadf1e65f85ff86980aebd4dd51042626b9f06b9380db54"
+    },
+    {
+      "step": "Lender: request a check",
+      "tx": "https://testnet.bscscan.com/tx/0x56171232f8f5bb9681d3529e01954232d96a8bd164eef8dbbf2fd96163c986c3"
+    },
+    {
+      "step": "Borrower: let the contract compare my balance",
+      "tx": "https://testnet.bscscan.com/tx/0x1a02cc6150fa5b4cb81c2233768e7e5343691840fd2db7e5e28d4c9ee1834b6c"
+    },
+    {
+      "step": "Borrower: answer the check",
+      "tx": "https://testnet.bscscan.com/tx/0x5bcde856201685edc28cb00aeb1ef78792379276d1fa63844ad8624b4243d818"
+    }
+  ]
+}

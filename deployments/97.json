@@ -1,0 +1,14 @@
+{
+  "BalanceAccessSpike": {
+    "address": "0x73e6c18c13a296182e13ff2c8e9a92f46e15387d",
+    "tx": "0x31f307638b24592b54caa0c48f630b9045645d94a2dfd12bbcb0d809f8b9e5f5",
+    "block": 150630176,
+    "token": "0xbD875FBC6048461f703691793049Da082CeF9e78"
+  },
+  "CovenantFacility": {
+    "address": "0x1feef1bd3825c8ea5f753c9f6f66f1faa9b7d67e",
+    "tx": "0xfe4bfda7853310d457d1adcc7291108c7baab6b09f3800606710197c29ae0187",
+    "block": 150630187,
+    "token": "0xbD875FBC6048461f703691793049Da082CeF9e78"
+  }
+}

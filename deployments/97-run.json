@@ -1,0 +1,122 @@
+[
+  {
+    "step": "send test gas to borrower",
+    "tx": "https://testnet.bscscan.com/tx/0x94bc7e1a37e3fc6d6d1b26147a50e80c3c7d546e2018c4bcc9cb2e5065991a3f",
+    "gas": 21000
+  },
+  {
+    "step": "mint test USDC",
+    "tx": "https://testnet.bscscan.com/tx/0xc77386caa810790b2bede39e638d0f79b773500f1264e89df36960c9b9001205",
+    "gas": 52575
+  },
+  {
+    "step": "approve wrapper",
+    "tx": "https://testnet.bscscan.com/tx/0xc28caac46ab0f90ebea1e8d5300be87a32c78a3ae26783a8a6d47027b71c8f4a",
+    "gas": 46892
+  },
+  {
+    "step": "wrap to cUSDC",
+    "tx": "https://testnet.bscscan.com/tx/0x882c62b476da83c65d3f6ef23aee1f2cd526fb126169a8e80279da5dc29083e7",
+    "gas": 374961
+  },
+  {
+    "step": "mint test USDC",
+    "tx": "https://testnet.bscscan.com/tx/0xce6174b796aa1c3eab2b0bd73dfe01f145a603efb8d8411a2e49fc804aac198d",
+    "gas": 52575
+  },
+  {
+    "step": "approve wrapper",
+    "tx": "https://testnet.bscscan.com/tx/0x6aa261653d539332087339f4c81175de19a748d71e0b038f6914f6a611b2b703",
+    "gas": 46892
+  },
+  {
+    "step": "wrap to cUSDC",
+    "tx": "https://testnet.bscscan.com/tx/0xc80c984d40cce71bc156630201d80c883c18490f43c8f343440abc3f0691ae88",
+    "gas": 374961
+  },
+  {
+    "step": "spike: borrower grants balance access",
+    "tx": "https://testnet.bscscan.com/tx/0xc0469e52881486010462bcec54c0cf4c2c6df8ee701c90cdf5be7bc9ff8b0f9f",
+    "gas": 58400
+  },
+  {
+    "step": "spike: compare",
+    "tx": "https://testnet.bscscan.com/tx/0x760d1640336ecb4f3dd3c80e28493fac5cf967a20660bd1fea77a3a73abd70f7",
+    "gas": 165690
+  },
+  {
+    "step": "spike: decrypted result",
+    "value": true
+  },
+  {
+    "step": "lender approves covenant as operator",
+    "tx": "https://testnet.bscscan.com/tx/0x64fcaf92a0b1bf14884b1ced7192d35e1a09aa3bee3cecf629aa9b25917659b5",
+    "gas": 51174
+  },
+  {
+    "step": "propose",
+    "tx": "https://testnet.bscscan.com/tx/0x2cdb23458c773f6ea2fe29f978cdbb7bea67b9391a2ea5dd0920ad347aff785b",
+    "gas": 1040273
+  },
+  {
+    "step": "accept",
+    "tx": "https://testnet.bscscan.com/tx/0xed77b93c000d7d27dd880e039a656444c26db68c952c417218eee1d7685693db",
+    "gas": 52769
+  },
+  {
+    "step": "pass: borrower grants balance access",
+    "tx": "https://testnet.bscscan.com/tx/0x176451ae82199d743c796249063e6b5ca062cfee2229e028ba4883e8b61987a9",
+    "gas": 58400
+  },
+  {
+    "step": "pass: borrower requests and answers",
+    "tx": "https://testnet.bscscan.com/tx/0xad24d7a9da69446e8bfefe7ca14d16890b14de88769ec516b2994ebb76b76ccb",
+    "gas": 1184233
+  },
+  {
+    "step": "pass: decrypted",
+    "value": {
+      "lenderSeesPassed": true,
+      "lenderSeesBalance": "0",
+      "undrawnAfter": "200000000",
+      "borrowerBalanceAfter": "1600000000"
+    }
+  },
+  {
+    "step": "pass: lender refused the raw balance",
+    "value": true
+  },
+  {
+    "step": "borrower spends 1,200",
+    "tx": "https://testnet.bscscan.com/tx/0x7865421f3412d8a7996269216b0dcc8b0b2535429aef2dea35fc2e4d77c6f398",
+    "gas": 556504
+  },
+  {
+    "step": "fail: lender requests check",
+    "tx": "https://testnet.bscscan.com/tx/0x83e21c1320e1c02b30567cdc116674c23a8b60ad1be98868ffed574aae09647c",
+    "gas": 39147
+  },
+  {
+    "step": "fail: borrower grants balance access",
+    "tx": "https://testnet.bscscan.com/tx/0x65e29d82ae58473940e4eb4ad1dd6b7b1bdc870fa07a73b8b388237a307780b5",
+    "gas": 58400
+  },
+  {
+    "step": "fail: borrower answers",
+    "tx": "https://testnet.bscscan.com/tx/0x241cb31dd93455906b64c445e5981b87c06cc4cd228e1bb716231cb5b3761434",
+    "gas": 1184695
+  },
+  {
+    "step": "fail: decrypted",
+    "value": {
+      "lenderSeesPassed": false,
+      "lenderSeesBalance": "400000000",
+      "undrawnAfter": "0",
+      "borrowerBalanceAfter": "400000000"
+    }
+  },
+  {
+    "step": "fail: lender refused the raw balance",
+    "value": true
+  }
+]
