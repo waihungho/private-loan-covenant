@@ -1,3 +1,5 @@
+<img src="docs/images/logo.png" alt="Logo: three bars, the middle one ticked" width="96">
+
 # Private loan-covenant checks
 
 Your lender learns that you are above the line. They see the number only if you fall below it.
@@ -5,6 +7,16 @@ Your lender learns that you are above the line. They see the number only if you 
 A lender funds a loan in tranches, with an encrypted minimum-cash floor. At each check the contract compares the borrower's encrypted cUSDC balance with that floor. A pass releases the next tranche. A fail returns the undrawn money and shows the lender the balance. Built on Zama FHEVM for BSC testnet, for the Zama track of the BNB Chain Privacy Hackathon.
 
 **[Open the live demo](https://waihungho.github.io/private-loan-covenant/)**. It shows the latest testnet loan as the public sees it, with no wallet needed. To see a whole loan from every side, [run the demo locally](#run-the-demo).
+
+**[Watch the video](https://youtu.be/Fg9KF3Rs7WE)** (2:44, silent, with captions). It shows a loan running on BSC testnet with test money. There is also an [X thread](https://x.com/victor_howai/status/2136847713857860046) about it.
+
+[![The demo page: anyone can open it, but the loan's numbers show only as encrypted references](docs/images/picture-1.png)](https://youtu.be/Fg9KF3Rs7WE)
+
+| A check passes | A check fails | An outsider asks |
+| --- | --- | --- |
+| ![The lender sees Passed and no balance](docs/images/picture-2.png) | ![The lender sees Failed and a balance of 400, while everyone else still sees encrypted references](docs/images/picture-3.png) | ![An account outside the loan is refused when it asks to decrypt the cash floor](docs/images/picture-4.png) |
+
+The pictures are from the video, recorded with an automated test wallet on the page version before the latest top-up fix.
 
 > Unaudited, testnet only. It proves one wallet held enough at one moment. It does not prove solvency.
 
@@ -119,6 +131,7 @@ The wallet tests imitate wallets like MetaMask and Rabby; they do not run the re
 | `scripts/` | Local demo, wallets, live simulation, deployment and testnet run |
 | `deployments/` | Testnet addresses and the transaction list |
 | `docs/specs/` | Rules, design choices and limitations |
+| `docs/images/` | Logo and pictures for this page |
 
 ## Before mainnet
 
