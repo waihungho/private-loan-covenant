@@ -8,7 +8,7 @@ A lender funds a loan in tranches, with an encrypted minimum-cash floor. At each
 
 > Unaudited, testnet only. It proves one wallet held enough at one moment. It does not prove solvency.
 
-**Status:** deployed on BSC testnet at [`0x1Feef1bd3825c8Ea5F753C9f6f66F1FaA9B7D67E`](https://testnet.bscscan.com/address/0x1Feef1bd3825c8Ea5F753C9f6f66F1FaA9B7D67E). A pass and a fail have both run there with real encryption. The demo page has also run a full loan there through an automated test wallet. It has not yet been tried with a real wallet extension.
+**Status:** deployed on BSC testnet at [`0x1Feef1bd3825c8Ea5F753C9f6f66F1FaA9B7D67E`](https://testnet.bscscan.com/address/0x1Feef1bd3825c8Ea5F753C9f6f66F1FaA9B7D67E). A pass and a fail have both run there with real encryption. The demo page has also run a full loan there through an automated test wallet. On 26 December 2026 one full loan, a pass and then a fail, was also completed by hand with the real Rabby extension, on the page version before the latest top-up fix. MetaMask has not been tried.
 
 ## Run the demo
 
@@ -68,7 +68,7 @@ These commands refuse any chain other than 97.
 3. `npm run run:testnet` deploys a new contract, runs a pass and a fail, and replaces the address in `deployments/97.json`. Skip steps 1 to 3 to use the contract already deployed.
 4. `npm run web:build` builds the page into `web/dist`. It reads that address and works on any static host, at the root or in a subfolder. The live demo is this output, on the `gh-pages` branch.
 
-Without a wallet, the page shows the latest testnet loan as the public sees it. To act on testnet you need a browser wallet with two accounts, both holding a little test BNB. Connect one, then switch accounts in the wallet when a step needs the other. If several wallets are installed, the page asks which to use. **No real wallet extension has been tried yet.** So far the page has only run with automated test wallets, one of them written to behave like Rabby according to its public source code. The borrower can mint free test money with the top-up button. Encrypting the loan terms took about 15 seconds in our test.
+Without a wallet, the page shows the latest testnet loan as the public sees it. To act on testnet you need a browser wallet with two accounts, both holding a little test BNB. Connect one, then switch accounts in the wallet when a step needs the other. If several wallets are installed, the page asks which to use. One full loan has been completed with the real Rabby extension, on the page version before the latest top-up fix. The current version has run only with automated test wallets, which imitate MetaMask and Rabby. **The real MetaMask has not been tried.** The borrower can mint free test money with the top-up button. Encrypting the loan terms took about 15 seconds in our test.
 
 `npm run simulate:live` runs the contract flow against the live chain 97 contracts without broadcasting. It needs no gas.
 
